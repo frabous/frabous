@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="116" viewBox="0 0 640 116">
+  <title>frabous | Full-stack developer</title>
+  <style>
+    text { font-family: monospace; fill: #087b95 }
+    .name { font: bold 48px Verdana,sans-serif; fill:#24292f }
+    .cursor { fill:#ec8b38 }
+    @media (prefers-color-scheme:dark) { text {fill:#54dfed} .name {fill:#f0f6fc} }
+    @media (prefers-reduced-motion:no-preference) {
+      .reveal {animation:type 7s steps(20,end) infinite}
+      .cursor {animation:move 7s steps(20,end) infinite, blink 1s steps(1) infinite}
+    }
+    @keyframes type {0%,100% {width:0px} 30%,90% {width:280px}}
+    @keyframes move {0%,100% {transform:translateX(-280px)} 30%,90% {transform:translateX(0px)}}
+    @keyframes blink {50% {opacity:0}}
+  </style>
+  <text class="name" x="320" y="54" text-anchor="middle">frabous</text>
+  <clipPath id="line"><rect class="reveal" x="180" y="65" width="280" height="48"/></clipPath>
+  <text x="180" y="95" font-size="23" textLength="280" lengthAdjust="spacingAndGlyphs" clip-path="url(#line)">Full-stack developer</text>
+  <rect class="cursor" x="463" y="75" width="3" height="25"/>
+</svg>
