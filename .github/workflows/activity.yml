@@ -1,0 +1,61 @@
+name: Profile activity
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '27 6 * * *'
+permissions:
+  contents: write
+concurrency: profile-activity
+jobs:
+  activity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3
+        with:
+          github_user_name: frabous
+          outputs: |
+            dist/snake.svg?color_snake=#f0883e&color_dots=#eaeef2,#9be9ef,#42c6d2,#1292b1,#075785
+            dist/snake-dark.svg?palette=github-dark&color_snake=#ffad66&color_dots=#161b22,#10394b,#106887,#169eb9,#54dfed
+      - name: Calculate activity from the public contribution calendar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api graphql -f query='query {user(login:"frabous"){contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{contributionCount}}}}}}' > calendar.json
+          python3 - <<'PY'
+          import json, pathlib, xml.etree.ElementTree as ET
+          calendar = json.load(open('calendar.json'))['data']['user']['contributionsCollection']['contributionCalendar']
+          days = [d['contributionCount'] for w in calendar['weeks'] for d in w['contributionDays']]
+          assert len(days) >= 365
+          streak = best = 0
+          for n in days:
+              streak = streak + 1 if n else 0
+              best = max(streak,best)
+          stats = [(calendar['totalContributions'],'Contributions'),(sum(n>0 for n in days),'Active days'),(best,'Longest streak (days)')]
+          for suffix,ink,accent in [('', '#475569','#036987'),('-dark','#adbac7','#54dfed')]:
+              ET.parse('dist/snake'+suffix+'.svg')
+              svg = '<svg xmlns="http://www.w3.org/2000/svg" width="840" height="96" viewBox="0 0 840 96" text-anchor="middle" font-family="Verdana,sans-serif">'
+              for i,(value,label) in enumerate(stats):
+                  x = i*280+140
+                  svg += f'<text x="{x}" y="44" font-weight="bold" font-size="34" fill="{accent}">{value}</text><text x="{x}" y="74" font-size="17" fill="{ink}">{label}</text>'
+                  if i: svg += f'<path d="M{x-140} 18v58" stroke="{ink}" opacity=".3"/>'
+              pathlib.Path('dist/stats'+suffix+'.svg').write_text(svg+'</svg>')
+          PY
+      - name: Publish SVGs to the activity branch
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -b activity
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          gh auth setup-git
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          if git ls-remote --exit-code origin refs/heads/activity; then
+            git fetch --depth=1 origin activity
+            git reset --soft FETCH_HEAD
+          fi
+          git add snake.svg snake-dark.svg stats.svg stats-dark.svg
+          git diff --cached --quiet && exit 0
+          git commit -m 'Refresh public contribution activity'
+          git push origin HEAD:activity
